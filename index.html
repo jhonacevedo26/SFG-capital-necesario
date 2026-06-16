@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Metas · Tu primer paso para invertir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#12302B;
+    --ink-2:#1C443C;
+    --paper:#F6F2E9;
+    --card:#FFFDF8;
+    --teal:#2E6E64;        /* capital aportado */
+    --teal-soft:rgba(46,110,100,.16);
+    --gold:#C9962E;        /* rendimientos */
+    --gold-soft:rgba(201,150,46,.18);
+    --gold-deep:#8E6611;
+    --text:#1B2B27;
+    --muted:#5C6B66;
+    --line:rgba(18,48,43,.12);
+    --line-strong:rgba(18,48,43,.22);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+  /* ---------- HERO ---------- */
+  .hero{background:var(--ink);color:var(--paper);padding:44px 0 56px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;
+    border-radius:50%;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 68%)}
+  .hero .wrap{position:relative;z-index:1}
+  .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);
+    font-weight:600;margin:0 0 14px}
+  .hero h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(28px,4.4vw,46px);
+    line-height:1.08;margin:0 0 16px;max-width:18ch;letter-spacing:-.01em}
+  .hero p.lead{font-size:clamp(15px,1.7vw,18px);color:rgba(246,242,233,.82);max-width:54ch;margin:0}
+  .hero p.lead b{color:var(--paper);font-weight:600}
+
+  /* ---------- LAYOUT ---------- */
+  .layout{display:grid;grid-template-columns:380px 1fr;gap:26px;margin:-28px auto 40px;position:relative;z-index:2;align-items:start}
+  @media(max-width:880px){.layout{grid-template-columns:1fr;margin-top:-22px}}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 14px 40px -28px rgba(18,48,43,.55)}
+  .panel-pad{padding:24px}
+
+  .panel h2{font-family:'Fraunces',serif;font-weight:500;font-size:19px;margin:0 0 4px;letter-spacing:-.01em}
+  .panel .hint{font-size:12.5px;color:var(--muted);margin:0 0 20px}
+
+  /* ---------- FORM ---------- */
+  .field{margin-bottom:18px}
+  .field > label{display:block;font-size:13px;font-weight:600;margin-bottom:7px;color:var(--text)}
+  .field .sub{font-weight:400;color:var(--muted);font-size:12px}
+  .input-money{position:relative}
+  .input-money .cur{position:absolute;left:13px;top:50%;transform:translateY(-50%);
+    color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:14px;pointer-events:none}
+  input[type=text],input[type=number],input[type=tel],input[type=email],select{
+    width:100%;padding:12px 13px;border:1px solid var(--line-strong);border-radius:10px;
+    font-family:'Inter',sans-serif;font-size:15px;background:#fff;color:var(--text);transition:border-color .15s,box-shadow .15s}
+  .input-money input{padding-left:30px;font-family:'JetBrains Mono',monospace}
+  input:focus,select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+  .row{display:flex;gap:10px}
+  .row > *{flex:1}
+  .seg{display:flex;background:var(--paper);border:1px solid var(--line-strong);border-radius:10px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:7px;cursor:pointer;
+    font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:var(--muted);transition:.15s}
+  .seg button.active{background:var(--ink);color:var(--paper)}
+
+  .rate-head{display:flex;justify-content:space-between;align-items:baseline}
+  .rate-val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;color:var(--teal)}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--teal),var(--gold));margin-top:10px;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:3px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+
+  details.adv{margin-top:6px;border-top:1px solid var(--line);padding-top:14px}
+  details.adv summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--teal);list-style:none}
+  details.adv summary::-webkit-details-marker{display:none}
+  details.adv summary::before{content:"+ ";font-family:'JetBrains Mono',monospace}
+  details.adv[open] summary::before{content:"– "}
+  details.adv .inner{padding-top:16px}
+
+  /* ---------- RESULTS ---------- */
+  .headline{padding:26px 24px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(46,110,100,.06),transparent)}
+  .headline .k{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+  .headline .v{font-family:'JetBrains Mono',monospace;font-weight:700;
+    font-size:clamp(34px,6vw,52px);line-height:1;color:var(--ink);letter-spacing:-.02em}
+  .headline .per{font-size:15px;color:var(--muted);margin-top:8px;font-weight:500}
+  .summary-line{font-family:'Fraunces',serif;font-style:italic;font-size:16px;color:var(--ink-2);
+    margin:14px 0 0;line-height:1.45}
+  .summary-line b{font-style:normal;font-weight:600;color:var(--gold-deep)}
+  .note{background:var(--gold-soft);border-left:3px solid var(--gold);padding:10px 12px;border-radius:0 8px 8px 0;
+    font-size:13px;margin:14px 0 0;color:var(--gold-deep)}
+  .note[hidden]{display:none}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+  @media(max-width:520px){.metrics{grid-template-columns:1fr}}
+  .metric{background:var(--card);padding:18px 20px}
+  .metric .lab{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);font-weight:500;margin-bottom:8px}
+  .dot{width:9px;height:9px;border-radius:3px;flex:none}
+  .dot.cap{background:var(--teal)}
+  .dot.ret{background:var(--gold)}
+  .dot.meta{background:var(--ink)}
+  .metric .num{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:21px;letter-spacing:-.01em}
+  .metric .pct{font-size:12px;color:var(--muted);margin-top:3px}
+
+  .chart-block{padding:22px 24px 8px}
+  .chart-block .ctitle{font-family:'Fraunces',serif;font-size:17px;margin:0 0 2px}
+  .chart-block .csub{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+  .chart-holder{position:relative;width:100%}
+  canvas{max-width:100%}
+
+  /* ---------- ASESOR + EXPORT ---------- */
+  .footer-actions{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;
+    padding:20px 24px;border-top:1px solid var(--line);background:rgba(46,110,100,.04)}
+  @media(max-width:620px){.footer-actions{grid-template-columns:1fr}}
+  .advisor-mini{font-size:13px;color:var(--muted)}
+  .advisor-mini b{color:var(--text);font-weight:600;font-size:14px}
+  .advisor-mini .empty{font-style:italic}
+  .btn{display:inline-flex;align-items:center;gap:9px;background:var(--ink);color:var(--paper);
+    border:0;padding:14px 22px;border-radius:11px;font-family:'Inter',sans-serif;font-weight:600;font-size:15px;
+    cursor:pointer;transition:.15s;white-space:nowrap}
+  .btn:hover{background:var(--ink-2)}
+  .btn:active{transform:translateY(1px)}
+  .btn svg{width:18px;height:18px}
+
+  .disclaimer{max-width:1180px;margin:0 auto 50px;padding:0 20px}
+  .disclaimer .box{background:transparent;border:1px dashed var(--line-strong);border-radius:12px;padding:18px 20px}
+  .disclaimer h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .disclaimer p{font-size:12.5px;color:var(--muted);margin:0;line-height:1.6}
+
+  .credit{text-align:center;padding:0 20px 40px;font-size:12px;color:var(--muted)}
+  .credit b{color:var(--text)}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">El primer paso</p>
+    <h1>Las grandes metas no se logran de un salto. Se construyen, mes a mes, con el hábito de invertir.</h1>
+    <p class="lead">Ponle nombre a tu sueño, dale un plazo y descubre cuánto necesitas apartar cada mes para llegar. <b>Empezar hoy vale más que empezar con mucho.</b></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="layout">
+
+    <!-- ============ PANEL DE ENTRADA ============ -->
+    <section class="panel panel-pad" aria-label="Datos de la proyección">
+      <h2>Diseña tu meta</h2>
+      <p class="hint">Ajusta los valores y mira el resultado al instante.</p>
+
+      <div class="field">
+        <label for="goalName">Tu meta <span class="sub">(opcional)</span></label>
+        <input type="text" id="goalName" placeholder="Ej: Cuota inicial de mi casa" maxlength="60">
+      </div>
+
+      <div class="field">
+        <label>Moneda</label>
+        <div class="seg" id="curSeg">
+          <button type="button" data-cur="COP" class="active">Pesos (COP)</button>
+          <button type="button" data-cur="USD">Dólares (USD)</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="goal">Monto de la meta</label>
+        <div class="input-money">
+          <span class="cur" id="curSym1">$</span>
+          <input type="text" id="goal" inputmode="numeric" value="100.000.000">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Horizonte de tiempo</label>
+        <div class="row">
+          <input type="number" id="term" min="1" max="600" value="10">
+          <div class="seg" id="termSeg" style="flex:1.2">
+            <button type="button" data-unit="years" class="active">Años</button>
+            <button type="button" data-unit="months">Meses</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="rate-head">
+          <label for="rateNum" style="margin:0">Rentabilidad estimada <span class="sub">E.A.</span></label>
+          <span class="rate-val" id="rateLabel">10,0%</span>
+        </div>
+        <input type="range" id="rate" min="0" max="30" step="0.5" value="10">
+        <div class="row" style="margin-top:10px">
+          <div class="input-money" style="flex:.6">
+            <input type="number" id="rateNum" min="0" max="100" step="0.5" value="10" style="padding-left:13px;text-align:center;font-family:'JetBrains Mono',monospace">
+          </div>
+          <div style="flex:1.4;display:flex;align-items:center;font-size:11.5px;color:var(--muted)">% efectivo anual (la tasa es un supuesto, no garantizada)</div>
+        </div>
+      </div>
+
+      <details class="adv">
+        <summary>Opciones avanzadas</summary>
+        <div class="inner">
+          <div class="field">
+            <label for="initial">Aporte inicial <span class="sub">(opcional)</span></label>
+            <div class="input-money">
+              <span class="cur" id="curSym2">$</span>
+              <input type="text" id="initial" inputmode="numeric" value="0">
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="timing">Momento del aporte</label>
+            <select id="timing">
+              <option value="end">Al final de cada mes (vencido)</option>
+              <option value="begin">Al inicio de cada mes (anticipado)</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="adv">
+        <summary>Datos del asesor</summary>
+        <div class="inner">
+          <div class="field">
+            <label for="advName">Nombre del asesor</label>
+            <input type="text" id="advName" placeholder="Ej: Jhon Acevedo" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="advPhone">Teléfono / WhatsApp</label>
+            <input type="tel" id="advPhone" placeholder="Ej: +57 300 000 0000" maxlength="40">
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="advBrand">Marca / Correo <span class="sub">(opcional)</span></label>
+            <input type="text" id="advBrand" placeholder="Ej: @jhonanaliza" maxlength="60">
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============ PANEL DE RESULTADOS ============ -->
+    <section class="panel" aria-label="Resultado de la proyección">
+      <div class="headline">
+        <p class="k">Necesitas invertir cada mes</p>
+        <div class="v" id="pmtOut">—</div>
+        <div class="per" id="pmtPer">para alcanzar tu meta</div>
+        <p class="summary-line" id="summary"></p>
+        <div class="note" id="noteMet" hidden>Con tu aporte inicial ya alcanzas (o superas) la meta proyectada en este plazo. Tu aporte mensual sería $0.</div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="lab"><span class="dot cap"></span>Tu capital aportado</div>
+          <div class="num" id="capOut">—</div>
+          <div class="pct" id="capPct"></div>
+        </div>
+        <div class="metric">
+          <div class="lab"><span class="dot ret"></span>Rendimientos</div>
+          <div class="num" id="retOut" style="color:var(--gold-deep)">—</div>
+          <div class="pct" id="retPct"></div>
+        </div>
+        <div class="metric">
+          <div class="lab"><span class="dot meta"></span>Meta final</div>
+          <div class="num" id="metaOut">—</div>
+          <div class="pct" id="metaPct">valor proyectado</div>
+        </div>
+      </div>
+
+      <div class="chart-block">
+        <p class="ctitle">Cómo crece tu dinero</p>
+        <p class="csub">La franja dorada es lo que tu dinero genera por sí solo. Esa brecha es el interés compuesto trabajando para ti.</p>
+        <div class="chart-holder">
+          <canvas id="chart" aria-label="Gráfica de crecimiento de capital y rendimientos"></canvas>
+        </div>
+      </div>
+
+      <div class="footer-actions">
+        <div class="advisor-mini" id="advisorMini">
+          <div class="empty">Agrega tus datos en "Datos del asesor" para personalizar el PDF.</div>
+        </div>
+        <button class="btn" id="exportBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Descargar PDF
+        </button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<section class="disclaimer">
+  <div class="box">
+    <h3>Aviso importante sobre la rentabilidad</h3>
+    <p id="disclaimerText">Esta es una proyección ilustrativa con fines educativos. La rentabilidad utilizada es un supuesto definido por el usuario y <b>no está garantizada</b>: los rendimientos reales pueden ser mayores, menores o incluso negativos. Las cifras no consideran inflación, impuestos, comisiones ni costos asociados al producto. Este simulador no constituye una recomendación de inversión, asesoría financiera personalizada ni una oferta de productos. Antes de invertir, consulta con un asesor certificado y revisa las condiciones de cada alternativa.</p>
+  </div>
+</section>
+
+<p class="credit">Simulador de metas financieras · Construido para acompañarte a dar <b>el primer paso</b>.</p>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Estado ----------
+  var state = { currency: "COP", termUnit: "years" };
+
+  var el = function(id){ return document.getElementById(id); };
+  var goalEl=el("goal"), termEl=el("term"), rateEl=el("rate"), rateNumEl=el("rateNum"),
+      initialEl=el("initial"), timingEl=el("timing"), goalNameEl=el("goalName"),
+      advName=el("advName"), advPhone=el("advPhone"), advBrand=el("advBrand");
+
+  // ---------- Formateo de moneda ----------
+  function fmt(v){
+    if(!isFinite(v)) v=0;
+    if(state.currency==="USD"){
+      return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(v);
+    }
+    return new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(v);
+  }
+  function fmtCompact(v){
+    var loc = state.currency==="USD" ? "en-US" : "es-CO";
+    var cur = state.currency==="USD" ? "USD" : "COP";
+    return new Intl.NumberFormat(loc,{style:"currency",currency:cur,notation:"compact",maximumFractionDigits:1}).format(v);
+  }
+  // Lee un input "money" con separadores y devuelve número
+  function parseNum(str){
+    if(typeof str!=="string") str=String(str||"");
+    // quita todo lo que no sea dígito, coma o punto; normaliza
+    str = str.replace(/[^\d.,]/g,"");
+    if(state.currency==="USD"){
+      // formato en-US: coma=miles, punto=decimal
+      str = str.replace(/,/g,"");
+    } else {
+      // formato es-CO: punto=miles, coma=decimal
+      str = str.replace(/\./g,"").replace(/,/g,".");
+    }
+    var n = parseFloat(str);
+    return isFinite(n)? n : 0;
+  }
+  function formatMoneyInput(input){
+    var n = parseNum(input.value);
+    if(state.currency==="USD"){
+      input.value = n? new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(n) : "0";
+    } else {
+      input.value = new Intl.NumberFormat("es-CO",{maximumFractionDigits:0}).format(Math.round(n));
+    }
+  }
+
+  // ---------- Cálculo financiero ----------
+  function compute(){
+    var meta = parseNum(goalEl.value);
+    var P0   = parseNum(initialEl.value);
+    var term = parseInt(termEl.value,10) || 0;
+    var n    = state.termUnit==="years" ? term*12 : term;
+    var rEA  = (parseFloat(rateNumEl.value)||0)/100;
+    var i    = Math.pow(1+rEA, 1/12) - 1;          // tasa mensual efectiva
+    var anticip = timingEl.value==="begin";
+
+    if(n<1) n=1;
+
+    var growth = P0*Math.pow(1+i,n);               // valor futuro del aporte inicial
+    var factor;                                    // factor de anualidad
+    if(Math.abs(i) < 1e-9){
+      factor = n;
+    } else {
+      factor = (Math.pow(1+i,n)-1)/i;
+      if(anticip) factor *= (1+i);
+    }
+    var pmt = (meta - growth) / factor;
+    var alreadyMet = pmt <= 0;
+    if(alreadyMet) pmt = 0;
+
+    var totalAportado = P0 + pmt*n;
+    var rendimientos  = Math.max(meta - totalAportado, 0);
+
+    // Serie para la gráfica
+    var labels=[], capArr=[], retArr=[];
+    var stepIsYear = n>36;
+    var step = stepIsYear ? 12 : 1;
+    var pts=[];
+    for(var t=0;t<=n;t+=step){ pts.push(t); }
+    if(pts[pts.length-1]!==n) pts.push(n);
+
+    pts.forEach(function(t){
+      var fac;
+      if(Math.abs(i)<1e-9){ fac = t; }
+      else { fac = (Math.pow(1+i,t)-1)/i; if(anticip) fac*=(1+i); }
+      var valor = P0*Math.pow(1+i,t) + pmt*fac;
+      var aportado = P0 + pmt*t;
+      var rend = Math.max(valor - aportado, 0);
+      capArr.push(Math.round(aportado));
+      retArr.push(Math.round(rend));
+      labels.push(stepIsYear ? "Año "+(t/12).toFixed(0) : "Mes "+t);
+    });
+
+    return {
+      meta:meta, n:n, term:term, rEA:rEA, pmt:pmt, P0:P0, anticip:anticip,
+      totalAportado:totalAportado, rendimientos:rendimientos, alreadyMet:alreadyMet,
+      labels:labels, capArr:capArr, retArr:retArr
+    };
+  }
+
+  // ---------- Gráfica ----------
+  var chart=null;
+  function buildChart(r){
+    var ctx = el("chart").getContext("2d");
+    var data = {
+      labels:r.labels,
+      datasets:[
+        { label:"Tu capital aportado", data:r.capArr,
+          borderColor:"#2E6E64", backgroundColor:"rgba(46,110,100,.55)",
+          fill:true, tension:.3, pointRadius:0, borderWidth:2, order:2 },
+        { label:"Rendimientos", data:r.retArr,
+          borderColor:"#C9962E", backgroundColor:"rgba(201,150,46,.78)",
+          fill:true, tension:.3, pointRadius:0, borderWidth:2, order:1 }
+      ]
+    };
+    var opts = {
+      responsive:true, maintainAspectRatio:true, aspectRatio:1.85,
+      interaction:{mode:"index",intersect:false},
+      plugins:{
+        legend:{position:"top",align:"start",labels:{boxWidth:12,boxHeight:12,usePointStyle:true,pointStyle:"rectRounded",font:{family:"Inter",size:12},color:"#5C6B66"}},
+        tooltip:{
+          backgroundColor:"#12302B",padding:12,cornerRadius:8,titleFont:{family:"Inter",weight:"600"},
+          bodyFont:{family:"JetBrains Mono"},
+          callbacks:{
+            label:function(c){ return " "+c.dataset.label+": "+fmt(c.parsed.y); },
+            footer:function(items){
+              var tot=0; items.forEach(function(it){ tot+=it.parsed.y; });
+              return "Total: "+fmt(tot);
+            }
+          }
+        }
+      },
+      scales:{
+        x:{stacked:true,grid:{display:false},ticks:{maxTicksLimit:8,font:{family:"Inter",size:11},color:"#5C6B66"}},
+        y:{stacked:true,grid:{color:"rgba(18,48,43,.07)"},ticks:{font:{family:"JetBrains Mono",size:11},color:"#5C6B66",callback:function(v){return fmtCompact(v);}}}
+      }
+    };
+    if(chart){ chart.data=data; chart.options=opts; chart.update(); }
+    else { chart = new Chart(ctx,{type:"line",data:data,options:opts}); }
+  }
+
+  // ---------- Render ----------
+  function render(){
+    var r = compute();
+
+    el("pmtOut").textContent = fmt(r.pmt);
+    el("noteMet").hidden = !r.alreadyMet;
+
+    var goalName = goalNameEl.value.trim();
+    var plazoTxt = state.termUnit==="years" ? r.term+" "+(r.term===1?"año":"años")
+                                            : r.term+" "+(r.term===1?"mes":"meses");
+    el("pmtPer").textContent = "durante "+plazoTxt;
+
+    var sum;
+    if(r.alreadyMet){
+      sum = "Tu aporte inicial ya cubre la meta en este plazo. ¡Vas adelantado!";
+    } else if(goalName){
+      sum = "Para tu meta «"+goalName+"» de "+fmt(r.meta)+" en "+plazoTxt+", invierte "+fmt(r.pmt)+" cada mes.";
+    } else {
+      sum = "Para reunir "+fmt(r.meta)+" en "+plazoTxt+" con una rentabilidad de "+(r.rEA*100).toLocaleString("es-CO",{maximumFractionDigits:1})+"% E.A., invierte <b>"+fmt(r.pmt)+"</b> cada mes.";
+    }
+    el("summary").innerHTML = sum;
+
+    el("capOut").textContent  = fmt(r.totalAportado);
+    el("retOut").textContent  = fmt(r.rendimientos);
+    el("metaOut").textContent = fmt(r.meta);
+
+    var pctCap = r.meta>0 ? (r.totalAportado/r.meta*100) : 0;
+    var pctRet = r.meta>0 ? (r.rendimientos/r.meta*100) : 0;
+    el("capPct").textContent = "≈ "+pctCap.toLocaleString("es-CO",{maximumFractionDigits:0})+"% de la meta";
+    el("retPct").textContent = "≈ "+pctRet.toLocaleString("es-CO",{maximumFractionDigits:0})+"% de la meta";
+
+    buildChart(r);
+    renderAdvisorMini();
+    return r;
+  }
+
+  function renderAdvisorMini(){
+    var name=advName.value.trim(), phone=advPhone.value.trim(), brand=advBrand.value.trim();
+    var box=el("advisorMini");
+    if(!name && !phone && !brand){
+      box.innerHTML='<div class="empty">Agrega tus datos en "Datos del asesor" para personalizar el PDF.</div>';
+      return;
+    }
+    var html="";
+    if(name) html+='<b>'+esc(name)+'</b><br>';
+    var bits=[];
+    if(phone) bits.push(esc(phone));
+    if(brand) bits.push(esc(brand));
+    html+=bits.join(" · ");
+    box.innerHTML=html;
+  }
+  function esc(s){ return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+
+  // ---------- Eventos ----------
+  el("curSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    var prev=state.currency; state.currency=b.dataset.cur;
+    if(prev!==state.currency){
+      // reinterpreta los montos al nuevo formato
+      [goalEl,initialEl].forEach(function(inp){ formatMoneyInput(inp); });
+    }
+    [].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    var sym = state.currency==="USD"?"US$":"$";
+    el("curSym1").textContent=sym; el("curSym2").textContent=sym;
+    render();
+  });
+
+  el("termSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    state.termUnit=b.dataset.unit;
+    [].forEach.call(this.querySelectorAll("button"),function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    render();
+  });
+
+  // sincroniza slider <-> número
+  function syncRate(val){
+    val=Math.max(0,Math.min(100,parseFloat(val)||0));
+    rateNumEl.value=val;
+    rateEl.value=Math.min(30,val);
+    el("rateLabel").textContent=val.toLocaleString("es-CO",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
+    render();
+  }
+  rateEl.addEventListener("input",function(){ syncRate(this.value); });
+  rateNumEl.addEventListener("input",function(){ syncRate(this.value); });
+
+  [goalEl,initialEl].forEach(function(inp){
+    inp.addEventListener("input",render);
+    inp.addEventListener("blur",function(){ formatMoneyInput(inp); render(); });
+  });
+  [termEl,timingEl,goalNameEl].forEach(function(inp){ inp.addEventListener("input",render); });
+  [advName,advPhone,advBrand].forEach(function(inp){ inp.addEventListener("input",renderAdvisorMini); });
+
+  // ---------- Exportar PDF ----------
+  el("exportBtn").addEventListener("click",function(){
+    try{ exportPDF(); }
+    catch(err){ alert("No se pudo generar el PDF. Verifica tu conexión e inténtalo de nuevo."); console.error(err); }
+  });
+
+  function exportPDF(){
+    if(!window.jspdf || !window.jspdf.jsPDF){ alert("La librería de PDF aún no carga. Revisa tu conexión."); return; }
+    var r = render();
+    var jsPDF = window.jspdf.jsPDF;
+    var doc = new jsPDF({unit:"mm",format:"a4"});
+    var W=210, M=16, CW=W-2*M, y=0;
+
+    var ink=[18,48,43], gold=[201,150,46], teal=[46,110,100], muted=[92,107,102];
+
+    // Banda superior
+    doc.setFillColor(ink[0],ink[1],ink[2]); doc.rect(0,0,W,30,"F");
+    doc.setTextColor(201,150,46); doc.setFont("helvetica","bold"); doc.setFontSize(8);
+    doc.text("EL PRIMER PASO · PROYECCIÓN DE META FINANCIERA",M,12);
+    doc.setTextColor(246,242,233); doc.setFont("helvetica","bold"); doc.setFontSize(15);
+    var goalName=goalNameEl.value.trim();
+    doc.text(goalName? goalName : "Tu meta de inversión", M,22);
+    y=42;
+
+    // Frase aspiracional
+    doc.setTextColor(muted[0],muted[1],muted[2]); doc.setFont("helvetica","italic"); doc.setFontSize(9.5);
+    var legend=doc.splitTextToSize("Las grandes metas se construyen mes a mes, con el hábito de invertir. Empezar hoy vale más que empezar con mucho.",CW);
+    doc.text(legend,M,y); y+=legend.length*4.6+4;
+
+    // Resultado principal
+    doc.setDrawColor(225,220,208); doc.line(M,y,W-M,y); y+=8;
+    doc.setTextColor(muted[0],muted[1],muted[2]); doc.setFont("helvetica","normal"); doc.setFontSize(9);
+    doc.text("NECESITAS INVERTIR CADA MES",M,y); y+=8;
+    doc.setTextColor(ink[0],ink[1],ink[2]); doc.setFont("helvetica","bold"); doc.setFontSize(26);
+    doc.text(fmt(r.pmt),M,y);
+    var plazoTxt = state.termUnit==="years" ? r.term+(r.term===1?" año":" años") : r.term+(r.term===1?" mes":" meses");
+    doc.setFontSize(9); doc.setFont("helvetica","normal"); doc.setTextColor(muted[0],muted[1],muted[2]);
+    doc.text("durante "+plazoTxt,M+2,y+6); y+=14;
+
+    // Parámetros (caja)
+    doc.setDrawColor(225,220,208); doc.setFillColor(252,250,245);
+    doc.roundedRect(M,y,CW,26,2,2,"FD");
+    var col=CW/3, py=y+9;
+    function param(x,label,val){
+      doc.setFontSize(7.5); doc.setTextColor(muted[0],muted[1],muted[2]); doc.setFont("helvetica","normal");
+      doc.text(label.toUpperCase(),x+4,py);
+      doc.setFontSize(10); doc.setTextColor(ink[0],ink[1],ink[2]); doc.setFont("helvetica","bold");
+      doc.text(val,x+4,py+5.5);
+    }
+    param(M, "Meta", fmt(r.meta));
+    param(M+col, "Horizonte", plazoTxt);
+    param(M+2*col, "Rentabilidad", (r.rEA*100).toLocaleString("es-CO",{maximumFractionDigits:1})+"% E.A.");
+    py=y+20;
+    param(M, "Moneda", state.currency);
+    param(M+col, "Aporte inicial", fmt(r.P0));
+    param(M+2*col, "Aporte", r.anticip?"Anticipado":"Vencido");
+    y+=26+8;
+
+    // Tres métricas con color
+    var bw=(CW-8)/3, bx=M;
+    function metricBox(x,color,label,val,sub){
+      doc.setFillColor(color[0],color[1],color[2]); doc.roundedRect(x,y,3,18,1,1,"F");
+      doc.setFontSize(8); doc.setTextColor(muted[0],muted[1],muted[2]); doc.setFont("helvetica","normal");
+      doc.text(label,x+6,y+5);
+      doc.setFontSize(12); doc.setTextColor(ink[0],ink[1],ink[2]); doc.setFont("helvetica","bold");
+      doc.text(val,x+6,y+12);
+      doc.setFontSize(7); doc.setTextColor(muted[0],muted[1],muted[2]); doc.setFont("helvetica","normal");
+      doc.text(sub,x+6,y+16.5);
+    }
+    var pctCap=r.meta>0?(r.totalAportado/r.meta*100):0, pctRet=r.meta>0?(r.rendimientos/r.meta*100):0;
+    metricBox(bx, teal, "Tu capital", fmt(r.totalAportado), "≈ "+pctCap.toFixed(0)+"% de la meta");
+    metricBox(bx+bw+4, gold, "Rendimientos", fmt(r.rendimientos), "≈ "+pctRet.toFixed(0)+"% de la meta");
+    metricBox(bx+2*(bw+4), ink, "Meta final", fmt(r.meta), "valor proyectado");
+    y+=18+9;
+
+    // Gráfica
+    try{
+      var img = chart.toBase64Image("image/png",1);
+      var ih = CW*(1/1.85);
+      doc.addImage(img,"PNG",M,y,CW,ih,undefined,"FAST");
+      y+=ih+8;
+    }catch(e){ /* si falla la imagen, continúa */ }
+
+    // Asesor
+    var name=advName.value.trim(), phone=advPhone.value.trim(), brand=advBrand.value.trim();
+    if(name||phone||brand){
+      doc.setFillColor(18,48,43); doc.roundedRect(M,y,CW,18,2,2,"F");
+      doc.setTextColor(201,150,46); doc.setFont("helvetica","bold"); doc.setFontSize(7.5);
+      doc.text("TU ASESOR DE CONFIANZA",M+5,y+6);
+      doc.setTextColor(246,242,233); doc.setFontSize(11); doc.setFont("helvetica","bold");
+      doc.text(name||"",M+5,y+13);
+      var contact=[]; if(phone)contact.push(phone); if(brand)contact.push(brand);
+      doc.setFontSize(9.5); doc.setFont("helvetica","normal");
+      doc.text(contact.join("   ·   "), W-M-5, y+13, {align:"right"});
+      y+=18+7;
+    }
+
+    // Disclaimer
+    if(y>250){ doc.addPage(); y=20; }
+    doc.setTextColor(muted[0],muted[1],muted[2]); doc.setFont("helvetica","bold"); doc.setFontSize(7.5);
+    doc.text("AVISO IMPORTANTE SOBRE LA RENTABILIDAD",M,y+5);
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.8);
+    var disc="Esta es una proyección ilustrativa con fines educativos. La rentabilidad utilizada es un supuesto definido por el usuario y NO está garantizada: los rendimientos reales pueden ser mayores, menores o incluso negativos. Las cifras no consideran inflación, impuestos, comisiones ni costos asociados al producto. Este documento no constituye una recomendación de inversión, asesoría financiera personalizada ni una oferta de productos. Antes de invertir, consulta con un asesor certificado y revisa las condiciones de cada alternativa.";
+    var discLines=doc.splitTextToSize(disc,CW);
+    doc.text(discLines,M,y+10);
+    y+=10+discLines.length*3.6+4;
+
+    // Pie
+    doc.setFontSize(7); doc.setTextColor(150,150,145);
+    var fecha=new Date().toLocaleDateString("es-CO",{year:"numeric",month:"long",day:"numeric"});
+    doc.text("Generado el "+fecha+" · Proyección estimada, sujeta a las condiciones reales del mercado.",M,288);
+
+    var fileName="Proyeccion_"+(goalName?goalName.replace(/[^\w]+/g,"_"):"meta")+".pdf";
+    doc.save(fileName);
+  }
+
+  // ---------- Init ----------
+  formatMoneyInput(goalEl); formatMoneyInput(initialEl);
+  render();
+})();
+</script>
+</body>
+</html>
